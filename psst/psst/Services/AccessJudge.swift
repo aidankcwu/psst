@@ -102,6 +102,7 @@ nonisolated enum AccessPrompt {
         case .listed: "\(request.site), which is on their always-blocked list"
         case .shorts: "YouTube Shorts. YouTube is open for something else, and Shorts never count"
         case .offPurpose(let purpose): "a page on \(request.site) that isn't what it's open for (\(purpose))"
+        case .similar(let site): "\(site), which they blocked for tasks like this one"
         }
 
         var recent = request.log.map { entry -> String in
@@ -135,5 +136,67 @@ nonisolated enum AccessPrompt {
         </recent>
         <they_said>\(request.said)</they_said>
         """
+    }
+}
+
+// Whether a task is the same kind of work as the ones you blocked a site during (DESIGN §7.6), so the
+// site should be blocked during it too. Asked once per task and block; the answer is kept.
+nonisolated protocol TaskSimilarityJudging: Sendable {
+    func isSimilar(_ task: Commitment, to block: SimilarTaskBlock) async throws -> Bool
+}
+
+nonisolated struct ClaudeSimilarityJudge: TaskSimilarityJudging {
+    var credentials: @Sendable () -> AnthropicCredentials? = { AnthropicCredentials.current() }
+    var session: URLSession = .shared
+    var timeout: TimeInterval = 45
+
+    static let system = """
+    psst is a focus app its user built for themselves. They blocked a site while doing some tasks and \
+    asked for it to be blocked during tasks like those too. Decide whether the new task is the same \
+    kind of work: the same sort of focused work (homework for a class, coding, writing, studying), not \
+    necessarily the same topic. Answer false when the new task is a different kind of work, or when it \
+    plausibly needs the site itself (posting on Instagram for the startup, researching a video on YouTube).
+    """
+
+    static let schema: JSONValue = [
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["similar"],
+        "properties": ["similar": ["type": "boolean"]],
+    ]
+
+    static func userMessage(_ task: Commitment, _ block: SimilarTaskBlock) -> String {
+        var lines = ["Title: \(task.title)"]
+        if let details = task.details?.trimmedNonEmpty { lines.append("Notes: \(details)") }
+        if !task.steps.isEmpty { lines.append("Sub-items: " + task.steps.map(\.title).joined(separator: "; ")) }
+        return """
+        <site>\(block.site)</site>
+        <blocked_during>
+        \(block.examples.map { "- \($0)" }.joined(separator: "\n"))
+        </blocked_during>
+        <new_task>
+        \(lines.joined(separator: "\n"))
+        </new_task>
+        """
+    }
+
+    @concurrent
+    func isSimilar(_ task: Commitment, to block: SimilarTaskBlock) async throws -> Bool {
+        guard let credentials = credentials() else { throw PlannerError.noAPIKey }
+        let request = try ClaudeMessages.request(system: Self.system, user: Self.userMessage(task, block),
+                                                 schema: Self.schema, effort: "low", maxTokens: 2000,
+                                                 credentials: credentials, timeout: timeout)
+        let (data, status) = try await ClaudeMessages.send(request, session: session, log: Log.focus)
+        return try Self.answer(from: data, status: status)
+    }
+
+    static func answer(from data: Data, status: Int) throws -> Bool {
+        struct Answer: Decodable { var similar: Bool }
+        let json = try ClaudeMessages.text(from: data, status: status)
+        do {
+            return try JSONDecoder().decode(Answer.self, from: Data(json.utf8)).similar
+        } catch {
+            throw PlannerError.unreadable(String(describing: error))
+        }
     }
 }

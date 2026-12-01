@@ -18,6 +18,7 @@ nonisolated enum NudgeChoice: Hashable, Sendable {
     case tomorrow
     case snooze(minutes: Int)      // a reminder, again in a while
     case dismiss                   // "Got it", "Not yet": nothing changes
+    case blockForSimilar           // what's on screen is blocked now, and during tasks like this one
 
     // A notification button's identifier: "done", "moreTime:15".
     var identifier: String {
@@ -32,6 +33,7 @@ nonisolated enum NudgeChoice: Hashable, Sendable {
         case .tomorrow: "tomorrow"
         case .snooze(let minutes): "snooze:\(minutes)"
         case .dismiss: "dismiss"
+        case .blockForSimilar: "blockForSimilar"
         }
     }
 
@@ -48,6 +50,7 @@ nonisolated enum NudgeChoice: Hashable, Sendable {
         case ("tomorrow", nil): self = .tomorrow
         case ("snooze", let minutes?): self = .snooze(minutes: minutes)
         case ("dismiss", nil): self = .dismiss
+        case ("blockForSimilar", nil): self = .blockForSimilar
         case ("switchTo", _):
             guard parts.count == 2, let id = UUID(uuidString: parts[1]) else { return nil }
             self = .switchTo(id)
@@ -71,7 +74,7 @@ nonisolated struct NudgePrompt: Hashable, Sendable {
     var more: [NudgeRow] = []
     var close: NudgeChoice = .dismiss   // what ✕ means: "not now"
 
-    static let maxMore = 4
+    static let maxMore = 5
 
     init(yes: NudgeAnswer, no: NudgeAnswer? = nil, more: [NudgeRow?] = [], close: NudgeChoice = .dismiss) {
         self.yes = yes
@@ -130,6 +133,14 @@ nonisolated extension NudgeRow {
                                  alternatives: [NudgeAnswer(choice: .tomorrow, label: "Tomorrow")])
     static let anotherAmount = NudgeRow(icon: "clock", label: "Another amount", answer: .moreTime(30),
                                         alternatives: [.moreTime(5), .moreTime(60)])
+
+    // "Block reddit.com for tasks like this": only when psst knows what you're off task on.
+    static func blockForSimilar(_ distraction: String?) -> NudgeRow? {
+        distraction.map { site in
+            NudgeRow(icon: "hand.raised", label: "Block \(site) for tasks like this",
+                     answer: NudgeAnswer(choice: .blockForSimilar, label: "Block \(site) for tasks like this"))
+        }
+    }
 
     // "I'm on another task ›": the session's other unfinished tasks. None, no row.
     static func anotherTask(besides id: UUID, in state: AppState) -> NudgeRow? {

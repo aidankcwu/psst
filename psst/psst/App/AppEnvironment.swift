@@ -61,7 +61,7 @@ final class AppEnvironment {
         let blockScreen = BlockScreen()
         let focus = FocusMonitor(store: store, reader: ActivityReader(), presence: presence,
                                  judge: Self.jev(store: store, key: typesafeKey), shield: FocusShield(),
-                                 blocker: blockScreen)
+                                 blocker: blockScreen, similarity: ClaudeSimilarityJudge())
         blockScreen.flow = BlockFlow(store: store, focus: focus, judge: ClaudeAccessJudge(), speech: speech)
         blockScreen.onClosed = { [weak focus] in focus?.refresh() }
         let engine = NudgeEngine(store: store, focus: focus, presence: presence)

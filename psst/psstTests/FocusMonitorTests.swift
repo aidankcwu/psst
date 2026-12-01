@@ -88,11 +88,12 @@ final class FocusHarness {
     private(set) var backOnTask: [UUID] = []
     private(set) var monitor: FocusMonitor!
 
-    init(_ tasks: [Commitment], settings: UserSettings = .defaults, judge: FakeJudge? = nil) {
+    init(_ tasks: [Commitment], settings: UserSettings = .defaults, judge: FakeJudge? = nil,
+         similarity: (any TaskSimilarityJudging)? = nil) {
         store = AppStore(persistence: InMemoryPersistence(makeState(session: tasks, settings: settings)))
         self.judge = judge
         monitor = FocusMonitor(store: store, reader: reader, presence: presence, judge: { [unowned self] in self.judge },
-                               shield: shield, blocker: blocker, ownBundleID: psstBundleID,
+                               shield: shield, blocker: blocker, similarity: similarity, ownBundleID: psstBundleID,
                                clock: { [unowned self] in self.time })
         monitor.onBackOnTask = { [unowned self] in self.backOnTask.append($0) }
     }

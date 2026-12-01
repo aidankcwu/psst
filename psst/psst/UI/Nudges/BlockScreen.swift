@@ -68,7 +68,7 @@ struct BlockScreenView: View {
 
     private var headline: String {
         switch content.reason {
-        case .listed: "\(content.site) is blocked"
+        case .listed, .similar: "\(content.site) is blocked"
         case .shorts: "No Shorts"
         case .offPurpose: "That's not what \(content.site) is open for"
         }
@@ -77,6 +77,7 @@ struct BlockScreenView: View {
     private var subline: String {
         switch content.reason {
         case .listed: "You're on \(content.taskTitle). Back to work."
+        case .similar: "You blocked it for tasks like \(content.taskTitle). Back to work."
         case .shorts: "YouTube is open for something else. Shorts never count."
         case .offPurpose(let purpose): "It's open for \(purpose)."
         }

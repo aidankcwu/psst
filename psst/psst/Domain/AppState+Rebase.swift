@@ -42,6 +42,8 @@ nonisolated extension AppState {
             .union(live.firedNudges.subtracting(base.firedNudges))
         merged.settings = settings.merged(base: base.settings, live: live.settings)
         merged.focusLog = live.focusLog   // never planned: what happened meanwhile is what happened
+        merged.similarBlocks = live.similarBlocks
+        merged.similarity = live.similarity
 
         if let session = merged.session, session.id == base.session?.id, session.id == live.session?.id,
            session.endsAt == base.session?.endsAt {

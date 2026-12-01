@@ -62,3 +62,50 @@ nonisolated extension AppState {
         focusLog.append(entry)
     }
 }
+
+// "Block this site for tasks like this" (DESIGN §7.6): a site you blocked from an off-task pop-up or
+// the shield, and the tasks you blocked it during. When it comes up during another task, Claude
+// decides once whether that task is the same kind of work (`AppState.similarity`).
+nonisolated struct SimilarTaskBlock: Codable, Equatable, Sendable, Identifiable {
+    var id = UUID()
+    var site: String           // as an allow entry: "reddit.com", or an app's name
+    var examples: [String]     // the titles of the tasks it was blocked during
+    var createdAt: Date
+}
+
+nonisolated extension AppState {
+    static func similarityKey(_ block: SimilarTaskBlock, _ taskID: UUID) -> String {
+        "\(block.id.uuidString):\(taskID.uuidString)"
+    }
+
+    // The block for this screen's site, if you made one.
+    func similarBlock(for screen: Foreground) -> SimilarTaskBlock? {
+        similarBlocks.first { FocusEvaluator.matches($0.site, screen) }
+    }
+
+    // Whether this task is like the ones the site was blocked during: nil until Claude has said.
+    func isSimilar(_ taskID: UUID, to block: SimilarTaskBlock) -> Bool? {
+        similarity[Self.similarityKey(block, taskID)]
+    }
+
+    // Blocked now for this task, and from now on for tasks like it.
+    mutating func blockForSimilarTasks(_ site: String, during task: Commitment, now: Date) {
+        if let index = similarBlocks.firstIndex(where: { $0.site == site }) {
+            if !similarBlocks[index].examples.contains(task.title) { similarBlocks[index].examples.append(task.title) }
+        } else {
+            similarBlocks.append(SimilarTaskBlock(site: site, examples: [task.title], createdAt: now))
+        }
+        if let block = similarBlocks.first(where: { $0.site == site }) {
+            similarity[Self.similarityKey(block, task.id)] = true
+        }
+    }
+
+    mutating func recordSimilarity(_ similar: Bool, of taskID: UUID, to block: SimilarTaskBlock) {
+        similarity[Self.similarityKey(block, taskID)] = similar
+    }
+
+    mutating func removeSimilarBlock(_ id: UUID) {
+        similarBlocks.removeAll { $0.id == id }
+        similarity = similarity.filter { !$0.key.hasPrefix(id.uuidString) }
+    }
+}

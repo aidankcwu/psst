@@ -163,6 +163,19 @@ final class AppStore {
         update { $0.logFocus(entry) }
     }
 
+    // "Block this site for tasks like this" (FocusLog.swift).
+    func blockForSimilarTasks(_ site: String, during task: Commitment, now: Date = .now) {
+        update { $0.blockForSimilarTasks(site, during: task, now: now) }
+    }
+
+    func recordSimilarity(_ similar: Bool, of taskID: UUID, to block: SimilarTaskBlock) {
+        update { $0.recordSimilarity(similar, of: taskID, to: block) }
+    }
+
+    func removeSimilarBlock(_ id: UUID) {
+        update { $0.removeSimilarBlock(id) }
+    }
+
     func recordFired(_ nudge: Nudge, now: Date = .now) {
         update { $0.recordFired(nudge, now: now) }
     }

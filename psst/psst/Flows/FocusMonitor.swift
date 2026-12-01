@@ -61,6 +61,8 @@ final class FocusMonitor {
     @ObservationIgnored private let makeJudge: () -> (any RelevanceJudge)?
     @ObservationIgnored private let presenter: (any ShieldPresenting)?
     @ObservationIgnored private let blocker: (any BlockPresenting)?
+    @ObservationIgnored private let similarityJudge: (any TaskSimilarityJudging)?
+    @ObservationIgnored private var similarityAsked: Set<String> = []   // in flight, so asked once
     @ObservationIgnored private let ownBundleID: String?
     @ObservationIgnored private let timing: Timing
     @ObservationIgnored private let clock: () -> Date
@@ -90,7 +92,7 @@ final class FocusMonitor {
     // "Use Jev" setting without a relaunch.
     init(store: AppStore, reader: any ActivityReading, presence: any PresenceSensing,
          judge: @escaping () -> (any RelevanceJudge)?, shield: (any ShieldPresenting)? = nil,
-         blocker: (any BlockPresenting)? = nil,
+         blocker: (any BlockPresenting)? = nil, similarity: (any TaskSimilarityJudging)? = nil,
          ownBundleID: String? = Bundle.main.bundleIdentifier, timing: Timing = Timing(),
          clock: @escaping () -> Date = { .now }) {
         self.store = store
@@ -99,6 +101,7 @@ final class FocusMonitor {
         self.makeJudge = judge
         self.presenter = shield
         self.blocker = blocker
+        self.similarityJudge = similarity
         self.ownBundleID = ownBundleID
         self.timing = timing
         self.clock = clock
@@ -276,6 +279,7 @@ final class FocusMonitor {
         case .takeBreak(let minutes): takeBreak(minutes: minutes, now: now)
         case .allowScreen: markRelated(now: now)
         case .switchTo(let id): store.start(id, now: now)
+        case .blockForSimilar: blockForSimilarTasks(now: now)
         case .done, .moreTime, .later, .tomorrow, .snooze, .dismiss: break
         }
         updateShield(now: now)
@@ -345,9 +349,35 @@ final class FocusMonitor {
         if access != activeAccess { activeAccess = access }
     }
 
+    // "Block this site for tasks like this": blocked now, and during tasks like this one.
+    private func blockForSimilarTasks(now: Date) {
+        guard let screen = distractingScreen ?? candidate, let task = store.state.currentTask, task.id == taskID else { return }
+        store.blockForSimilarTasks(screen.allowEntry, during: task, now: now)
+        Log.focus.info("Blocked \(screen.allowEntry, privacy: .private) for tasks like this one")
+        if let candidate { updateBlock(on: candidate, task: task, now: now) }
+    }
+
+    // A site you blocked for tasks like another: is this one of them? Asked once, then kept.
+    private func askSimilarity(of task: Commitment, to block: SimilarTaskBlock) {
+        let key = AppState.similarityKey(block, task.id)
+        guard let similarityJudge, !similarityAsked.contains(key) else { return }
+        similarityAsked.insert(key)
+        Task { [weak self] in
+            let similar = try? await similarityJudge.isSimilar(task, to: block)
+            guard let self else { return }
+            similarityAsked.remove(key)
+            guard let similar else { return }   // asked again the next time the site comes up
+            store.recordSimilarity(similar, of: task.id, to: block)
+            refresh()
+        }
+    }
+
     private func updateBlock(on screen: Foreground, task: Commitment, now: Date) {
         let state = store.state
         let onBreak = quiet.isOnBreak(now: now)
+        if !onBreak, let block = state.similarBlock(for: screen), state.isSimilar(task.id, to: block) == nil {
+            askSimilarity(of: task, to: block)
+        }
         var purposeVerdict: FocusVerdict?
         if !onBreak, !screen.isShortVideo, !BlockRules.isGenericPage(screen),
            let purpose = state.liveAccess(to: screen.allowEntry, for: task.id, now: now)?.purpose {

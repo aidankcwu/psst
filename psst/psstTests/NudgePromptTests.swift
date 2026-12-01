@@ -23,7 +23,8 @@ struct NudgePromptTests {
         let drift = prompt(.drift, makeState(session: [essay, reading]), distraction: "YouTube")
         #expect(drift.yes == .backToIt)
         #expect(drift.no == .forThisTask)
-        #expect(labels(drift) == ["Take a break", "I'm on another task", "Done with it", "Move it"])
+        #expect(labels(drift) == ["Take a break", "I'm on another task", "Block YouTube for tasks like this",
+                                  "Done with it", "Move it"])
         #expect(drift.close == .backToIt, "✕ is \"not now\": ask again after another stretch off task")
         #expect(drift.more[1].list == [NudgeAnswer(choice: .switchTo(reading.id), label: "Reading")])
     }
@@ -39,7 +40,8 @@ struct NudgePromptTests {
         let derail = prompt(.derail, makeState(session: [essay, reading]), distraction: "Reddit")
         #expect(derail.yes == NudgeAnswer(choice: .done, label: "Done, start next"))
         #expect(derail.no == .moreTime(15))
-        #expect(labels(derail) == ["Back to it", "Take a break", "I'm on another task", "Move it"])
+        #expect(labels(derail) == ["Back to it", "Take a break", "I'm on another task",
+                                   "Block Reddit for tasks like this", "Move it"])
         #expect(derail.close == .backToIt)
 
         #expect(prompt(.derail, makeState(session: [essay])).yes.label == "Done")
@@ -67,7 +69,8 @@ struct NudgePromptTests {
         let crowded = NudgePrompt(yes: .backToIt, no: .takeABreak,
                                   more: [.backToIt, .takeABreak, .doneWithIt, .moveIt, .anotherAmount, nil, .backToIt])
         #expect(labels(crowded) == ["Done with it", "Move it", "Another amount"])
-        let long = NudgePrompt(yes: .gotIt, more: [.backToIt, .takeABreak, .doneWithIt, .moveIt, .anotherAmount])
+        let long = NudgePrompt(yes: .gotIt, more: [.backToIt, .takeABreak, .doneWithIt, .moveIt, .anotherAmount,
+                                                   .blockForSimilar("reddit.com")])
         #expect(long.more.count == NudgePrompt.maxMore)
     }
 
@@ -79,7 +82,8 @@ struct NudgePromptTests {
 
     @Test func choicesSurviveANotificationButton() {
         let all: [NudgeChoice] = [.backToIt, .allowScreen, .takeBreak(minutes: 10), .switchTo(UUID()), .done,
-                                  .moreTime(minutes: 15), .later, .tomorrow, .snooze(minutes: 15), .dismiss]
+                                  .moreTime(minutes: 15), .later, .tomorrow, .snooze(minutes: 15), .dismiss,
+                                  .blockForSimilar]
         for choice in all {
             #expect(NudgeChoice(identifier: choice.identifier) == choice, "\(choice.identifier)")
         }

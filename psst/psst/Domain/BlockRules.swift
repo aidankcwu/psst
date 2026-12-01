@@ -10,6 +10,7 @@ nonisolated enum BlockReason: Equatable, Sendable {
     case listed(String)        // on your Off task list, or the task's own block list: the entry that matched
     case shorts                // YouTube Shorts, while YouTube is open for something
     case offPurpose(String)    // the site is open, but for something else: what it's open for
+    case similar(String)       // you blocked it for tasks like this one: the site
 }
 
 // When a site is blocked outright, rather than nudged about (DESIGN §7.6). Pure.
@@ -31,9 +32,13 @@ nonisolated enum BlockRules {
             if let purpose = access.purpose, purposeVerdict == .off, !isGenericPage(screen) { return .offPurpose(purpose) }
             return nil
         }
-        return (policy.block + state.settings.offTaskKeywords)
-            .first { FocusEvaluator.matches($0, screen) }
-            .map(BlockReason.listed)
+        if let hit = (policy.block + state.settings.offTaskKeywords).first(where: { FocusEvaluator.matches($0, screen) }) {
+            return .listed(hit)
+        }
+        if let block = state.similarBlock(for: screen), state.isSimilar(task.id, to: block) == true {
+            return .similar(block.site)
+        }
+        return nil
     }
 
     // A page that says nothing but the site's name ("Instagram" on instagram.com: the feed, your

@@ -85,7 +85,8 @@ struct ShieldRulesTests {
         let withScreen = ShieldRules.prompt(allowEntry: "youtube.com", otherTasks: [other])
         #expect(withScreen.yes == .backToIt)
         #expect(withScreen.no == .forThisTask)
-        #expect(withScreen.more.map(\.label) == ["Take a break", "I'm on another task"])
+        #expect(withScreen.more.map(\.label) == ["Take a break", "I'm on another task",
+                                                 "Block youtube.com for tasks like this"])
         #expect(withScreen.close == .backToIt)
 
         let nothingToAllow = ShieldRules.prompt(allowEntry: nil, otherTasks: [])

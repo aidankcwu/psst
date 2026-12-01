@@ -266,3 +266,91 @@ struct BlockFlowTests {
         if case .failed = flow.phase {} else { Issue.record("expected a prompt to say something") }
     }
 }
+
+// "Block this site for tasks like this" (DESIGN §7.6).
+struct SimilarTaskBlockTests {
+    let homework = makeTask("COMP 215 HW5", status: .active)
+    let reddit = Foreground(app: "Arc", title: "r/leagueoflegends", host: "reddit.com")
+    let news = Foreground(app: "Arc", title: "Hacker News", host: "news.ycombinator.com")
+
+    @Test func blockedForTheTaskItWasBlockedDuring() {
+        var state = makeState(session: [homework])
+        state.blockForSimilarTasks("news.ycombinator.com", during: homework, now: now)
+        #expect(BlockRules.reason(for: news, task: homework, state: state, onBreak: false, now: now) == .similar("news.ycombinator.com"))
+        #expect(BlockRules.reason(for: reddit, task: homework, state: state, onBreak: false, now: now) == .listed("reddit"))
+    }
+
+    @Test func anotherTaskWaitsForTheAnswer() {
+        var state = makeState(session: [homework])
+        state.blockForSimilarTasks("news.ycombinator.com", during: homework, now: now)
+        let essay = makeTask("Write the history essay", status: .active)
+        let block = state.similarBlocks[0]
+        #expect(state.isSimilar(essay.id, to: block) == nil)
+        #expect(BlockRules.reason(for: news, task: essay, state: state, onBreak: false, now: now) == nil)
+        state.recordSimilarity(true, of: essay.id, to: block)
+        #expect(BlockRules.reason(for: news, task: essay, state: state, onBreak: false, now: now) == .similar("news.ycombinator.com"))
+        state.recordSimilarity(false, of: essay.id, to: block)
+        #expect(BlockRules.reason(for: news, task: essay, state: state, onBreak: false, now: now) == nil)
+    }
+
+    @Test func blockingAgainAddsTheTaskAndRemovingClearsIt() throws {
+        var state = AppState()
+        state.blockForSimilarTasks("news.ycombinator.com", during: homework, now: now)
+        state.blockForSimilarTasks("news.ycombinator.com", during: makeTask("COMP 222 lab"), now: now)
+        #expect(state.similarBlocks.count == 1)
+        #expect(state.similarBlocks[0].examples == ["COMP 215 HW5", "COMP 222 lab"])
+        let data = try AppState.jsonEncoder().encode(state)
+        #expect(try AppState.jsonDecoder().decode(AppState.self, from: data) == state)
+        state.removeSimilarBlock(state.similarBlocks[0].id)
+        #expect(state.similarBlocks.isEmpty && state.similarity.isEmpty)
+    }
+
+    @Test func claudesAnswerIsRead() throws {
+        let body = #"{"content": [{"type": "text", "text": "{\"similar\": true}"}], "stop_reason": "end_turn"}"#
+        #expect(try ClaudeSimilarityJudge.answer(from: Data(body.utf8), status: 200))
+        let block = SimilarTaskBlock(site: "reddit.com", examples: ["COMP 215 HW5"], createdAt: now)
+        let text = ClaudeSimilarityJudge.userMessage(makeTask("COMP 222 lab"), block)
+        #expect(text.contains("<site>reddit.com</site>") && text.contains("- COMP 215 HW5") && text.contains("Title: COMP 222 lab"))
+    }
+}
+
+@MainActor
+struct SimilarTaskBlockMonitorTests {
+    actor FakeSimilarity: TaskSimilarityJudging {
+        let answer: Bool
+        private(set) var asked = 0
+        init(_ answer: Bool) { self.answer = answer }
+        func isSimilar(_ task: Commitment, to block: SimilarTaskBlock) async throws -> Bool {
+            asked += 1
+            return answer
+        }
+    }
+
+    // From the off-task pop-up: blocked at once, and remembered for this task.
+    @Test func choosingItBlocksTheSiteNow() {
+        let harness = FocusHarness([makeTask("COMP 215 HW5", status: .active)], judge: FakeJudge(FocusJudgement(onTask: 0.05, offTask: 0.95)))
+        harness.settle("Arc", "Hacker News", url: "https://news.ycombinator.com/")
+        harness.monitor.respond(.blockForSimilar, now: harness.time)
+        #expect(harness.blocker.isUp)
+        #expect(harness.monitor.block?.reason == .similar("news.ycombinator.com"))
+        #expect(harness.store.state.similarBlocks.first?.examples == ["COMP 215 HW5"])
+    }
+
+    // Another task asks Claude once, and blocks on a yes.
+    @Test func anotherTaskIsJudgedOnceThenBlocked() async {
+        let essay = makeTask("Write the history essay", status: .active)
+        let similarity = FakeSimilarity(true)
+        let harness = FocusHarness([essay], similarity: similarity)
+        harness.store.blockForSimilarTasks("news.ycombinator.com", during: makeTask("COMP 215 HW5"), now: harness.time)
+        harness.show("Arc", "Hacker News", url: "https://news.ycombinator.com/")
+        harness.look()
+        harness.look(after: 1)
+        #expect(!harness.blocker.isUp, "not until Claude says")
+        for _ in 0..<50 where harness.store.state.similarBlocks.first.flatMap({ harness.store.state.isSimilar(essay.id, to: $0) }) == nil {
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        harness.look(after: 1)
+        #expect(harness.blocker.isUp)
+        #expect(await similarity.asked == 1)
+    }
+}

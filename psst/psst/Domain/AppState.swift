@@ -15,6 +15,8 @@ nonisolated struct AppState: Equatable, Sendable {
     var firedNudges: Set<String> = []   // ids of nudges that already fired (see Nudge.id), so none repeat
     var settings = UserSettings.defaults
     var focusLog: [FocusLogEntry] = []   // sites opened, breaks, asks turned down (FocusLog.swift)
+    var similarBlocks: [SimilarTaskBlock] = []   // sites you blocked for tasks like one (FocusLog.swift)
+    var similarity: [String: Bool] = [:]         // whether a task is like a block's (similarityKey)
 }
 
 // MARK: - Queries
@@ -143,7 +145,7 @@ nonisolated extension AppState {
 // Tasks are written as a list, oldest first, so data.json diffs cleanly and reads top to bottom.
 nonisolated extension AppState: Codable {
     private enum CodingKeys: String, CodingKey {
-        case schemaVersion, commitments, session, firedNudges, settings, focusLog
+        case schemaVersion, commitments, session, firedNudges, settings, focusLog, similarBlocks, similarity
     }
 
     init(from decoder: Decoder) throws {
@@ -154,7 +156,9 @@ nonisolated extension AppState: Codable {
                   session: try container.decodeIfPresent(Session.self, forKey: .session),
                   firedNudges: try container.decodeIfPresent(Set<String>.self, forKey: .firedNudges) ?? [],
                   settings: try container.decodeIfPresent(UserSettings.self, forKey: .settings) ?? .defaults,
-                  focusLog: try container.decodeIfPresent([FocusLogEntry].self, forKey: .focusLog) ?? [])
+                  focusLog: try container.decodeIfPresent([FocusLogEntry].self, forKey: .focusLog) ?? [],
+                  similarBlocks: try container.decodeIfPresent([SimilarTaskBlock].self, forKey: .similarBlocks) ?? [],
+                  similarity: try container.decodeIfPresent([String: Bool].self, forKey: .similarity) ?? [:])
     }
 
     func encode(to encoder: Encoder) throws {
@@ -165,6 +169,8 @@ nonisolated extension AppState: Codable {
         try container.encode(firedNudges.sorted(), forKey: .firedNudges)
         try container.encode(settings, forKey: .settings)
         try container.encode(focusLog, forKey: .focusLog)
+        try container.encode(similarBlocks, forKey: .similarBlocks)
+        try container.encode(similarity, forKey: .similarity)
     }
 
     // data.json's format: pretty, sorted keys, ISO 8601 dates.

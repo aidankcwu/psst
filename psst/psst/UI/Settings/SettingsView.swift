@@ -85,6 +85,19 @@ struct SettingsView: View {
             KeywordField(title: "Off task", keywords: store.setting(\.offTaskKeywords))
             KeywordField(title: "Always fine", prompt: "e.g. xcode, canvas, overleaf.com",
                          keywords: store.setting(\.fineKeywords))
+            // "Block this site for tasks like this", from a pop-up or the shield.
+            ForEach(store.state.similarBlocks) { block in
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(block.site) is blocked for tasks like")
+                        Text(block.examples.joined(separator: ", "))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("Remove") { store.removeSimilarBlock(block.id) }
+                }
+            }
         } header: {
             Text("Focus")
         } footer: {

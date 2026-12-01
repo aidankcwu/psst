@@ -84,7 +84,7 @@ final class NudgeEngine {
         case .backToIt:
             focus.respond(choice)   // asks again only after another full period off task
             store.rearm(id, [.drift, .derail])
-        case .allowScreen, .takeBreak, .switchTo:
+        case .allowScreen, .takeBreak, .switchTo, .blockForSimilar:
             focus.respond(choice)
         case .done: store.complete(id)
         case .moreTime(let minutes): store.extend(id, by: TimeInterval(minutes) * 60)

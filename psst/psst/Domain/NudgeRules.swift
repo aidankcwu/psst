@@ -100,12 +100,14 @@ nonisolated enum NudgeRules {
         switch nudge.kind {
         case .drift:
             return NudgePrompt(yes: .backToIt, no: distraction != nil ? .forThisTask : .takeABreak,
-                               more: [.takeABreak, .anotherTask(besides: id, in: state), .doneWithIt, .moveIt],
+                               more: [.takeABreak, .anotherTask(besides: id, in: state), .blockForSimilar(distraction),
+                                      .doneWithIt, .moveIt],
                                close: .backToIt)
         case .derail:
             let done = NudgeAnswer(choice: .done, label: state.upNext.isEmpty ? "Done" : "Done, start next")
             return NudgePrompt(yes: done, no: .moreTime(15),
-                               more: [.backToIt, .takeABreak, .anotherTask(besides: id, in: state), .moveIt],
+                               more: [.backToIt, .takeABreak, .anotherTask(besides: id, in: state),
+                                      .blockForSimilar(distraction), .moveIt],
                                close: .backToIt)
         case .overdue:
             return NudgePrompt(yes: .moreTime(15), no: .iAmDone, more: [.anotherAmount, .takeABreak, .moveIt])

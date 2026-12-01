@@ -24,6 +24,6 @@ nonisolated enum ShieldRules {
         let others = otherTasks.isEmpty ? nil
             : NudgeRow(icon: "arrow.left.arrow.right", label: "I'm on another task", list: otherTasks)
         return NudgePrompt(yes: .backToIt, no: allowEntry != nil ? .forThisTask : .takeABreak,
-                           more: [.takeABreak, others], close: .backToIt)
+                           more: [.takeABreak, others, .blockForSimilar(allowEntry)], close: .backToIt)
     }
 }
