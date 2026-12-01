@@ -1,0 +1,54 @@
+{
+  "operations": [
+    {
+      "op": "update",
+      "ref": "{{uiux}}",
+      "title": null,
+      "details": null,
+      "steps": null,
+      "placement": "scheduled",
+      "when": {
+        "kind": "day",
+        "time": {"kind": "local", "minutes": null, "date": "2026-11-11", "time": null, "timezone": null},
+        "until": null
+      },
+      "estimate_minutes": null,
+      "deadline": null,
+      "follow_up": null,
+      "focus": null,
+      "clear": []
+    },
+    {
+      "op": "update",
+      "ref": "{{startup}}",
+      "title": null,
+      "details": null,
+      "steps": null,
+      "placement": null,
+      "when": null,
+      "estimate_minutes": 30,
+      "deadline": null,
+      "follow_up": null,
+      "focus": null,
+      "clear": []
+    },
+    {
+      "op": "update",
+      "ref": "{{bot}}",
+      "title": null,
+      "details": null,
+      "steps": null,
+      "placement": null,
+      "when": null,
+      "estimate_minutes": 20,
+      "deadline": null,
+      "follow_up": null,
+      "focus": null,
+      "clear": []
+    }
+  ],
+  "session_order": ["{{comp215}}", "{{startup}}", "{{bot}}", "{{duolingo}}"],
+  "session_end": null,
+  "settings": [],
+  "note": null
+}

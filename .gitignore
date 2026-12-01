@@ -1,0 +1,10 @@
+*.md
+
+# Xcode: per-user state and build output
+xcuserdata/
+DerivedData/
+build/
+*.profraw
+
+# macOS
+.DS_Store

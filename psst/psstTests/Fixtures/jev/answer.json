@@ -1,0 +1,18 @@
+{
+  "model": "jev-1.14.0",
+  "answers": {
+    "focus": {
+      "type": "choice",
+      "choice": "on_task",
+      "confidence": 0.84,
+      "probabilities": {
+        "on_task": 0.92,
+        "off_task": 0.08
+      }
+    }
+  },
+  "usage": {
+    "input_tokens": 412,
+    "output_tokens": 31
+  }
+}

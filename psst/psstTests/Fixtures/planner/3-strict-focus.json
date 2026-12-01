@@ -1,0 +1,22 @@
+{
+  "operations": [
+    {
+      "op": "add",
+      "ref": "new-1",
+      "title": "Research personal AI",
+      "details": null,
+      "steps": null,
+      "placement": "session",
+      "when": null,
+      "estimate_minutes": 20,
+      "deadline": null,
+      "follow_up": null,
+      "focus": {"mode": "strict", "scope": "personal AI", "allow": [], "block": []},
+      "clear": []
+    }
+  ],
+  "session_order": null,
+  "session_end": null,
+  "settings": [],
+  "note": "With this, the plan has at least 1h25 of estimated work and about 45 minutes left before you sleep."
+}

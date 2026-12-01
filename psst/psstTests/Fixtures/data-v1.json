@@ -1,0 +1,177 @@
+{
+  "commitments" : [
+    {
+      "activeTime" : 1500,
+      "completedAt" : "2026-10-20T18:25:00Z",
+      "createdAt" : "2026-10-20T18:00:00Z",
+      "estimate" : 1200,
+      "followUp" : "untilDone",
+      "id" : "11111111-0000-0000-0000-000000000001",
+      "lastTouchedAt" : "2026-10-20T18:25:00Z",
+      "sessionID" : "AAAAAAAA-0000-0000-0000-000000000001",
+      "startedAt" : "2026-10-20T18:00:00Z",
+      "status" : "done",
+      "title" : "Current session, done"
+    },
+    {
+      "activeTime" : 600.5,
+      "createdAt" : "2026-10-20T18:00:01Z",
+      "details" : "Has a description.",
+      "estimate" : 1800,
+      "followUp" : "untilDone",
+      "id" : "11111111-0000-0000-0000-000000000002",
+      "lastTouchedAt" : "2026-10-20T18:25:00Z",
+      "sessionID" : "AAAAAAAA-0000-0000-0000-000000000001",
+      "startedAt" : "2026-10-20T18:25:00Z",
+      "status" : "active",
+      "title" : "Current session, active"
+    },
+    {
+      "activeTime" : 0,
+      "createdAt" : "2026-10-20T18:00:02Z",
+      "estimate" : 900,
+      "followUp" : "untilDone",
+      "id" : "11111111-0000-0000-0000-000000000003",
+      "lastTouchedAt" : "2026-10-20T18:00:02Z",
+      "sessionID" : "AAAAAAAA-0000-0000-0000-000000000001",
+      "status" : "open",
+      "title" : "Current session, open (last)"
+    },
+    {
+      "activeTime" : 0,
+      "createdAt" : "2026-10-20T18:00:03Z",
+      "followUp" : "untilDone",
+      "id" : "11111111-0000-0000-0000-000000000004",
+      "lastTouchedAt" : "2026-10-20T18:00:03Z",
+      "sessionID" : "AAAAAAAA-0000-0000-0000-000000000001",
+      "status" : "open",
+      "title" : "Current session, open (listed first)"
+    },
+    {
+      "activeTime" : 0,
+      "createdAt" : "2026-10-19T09:00:00Z",
+      "estimate" : 1800,
+      "followUp" : "untilDone",
+      "id" : "11111111-0000-0000-0000-000000000005",
+      "lastTouchedAt" : "2026-10-19T09:00:00Z",
+      "sessionID" : "AAAAAAAA-0000-0000-0000-000000000002",
+      "startedAt" : "2026-10-19T09:00:00Z",
+      "status" : "active",
+      "title" : "Old session, still active"
+    },
+    {
+      "activeTime" : 0,
+      "createdAt" : "2026-10-19T09:00:01Z",
+      "details" : "Left behind.",
+      "estimate" : 3240,
+      "followUp" : "untilDone",
+      "id" : "11111111-0000-0000-0000-000000000006",
+      "lastTouchedAt" : "2026-10-19T09:00:01Z",
+      "sessionID" : "AAAAAAAA-0000-0000-0000-000000000002",
+      "status" : "open",
+      "title" : "Old session, open"
+    },
+    {
+      "activeTime" : 360,
+      "completedAt" : "2026-10-19T09:30:00Z",
+      "createdAt" : "2026-10-19T09:00:02Z",
+      "estimate" : 60,
+      "followUp" : "untilDone",
+      "id" : "11111111-0000-0000-0000-000000000007",
+      "lastTouchedAt" : "2026-10-19T09:30:00Z",
+      "sessionID" : "AAAAAAAA-0000-0000-0000-000000000002",
+      "startedAt" : "2026-10-19T09:00:02Z",
+      "status" : "done",
+      "title" : "Old session, done"
+    },
+    {
+      "activeTime" : 0,
+      "createdAt" : "2026-10-20T17:00:00Z",
+      "followUp" : "none",
+      "id" : "11111111-0000-0000-0000-000000000008",
+      "lastTouchedAt" : "2026-10-20T17:00:00Z",
+      "status" : "open",
+      "title" : "Reminder at a time",
+      "trigger" : {
+        "at" : {
+          "_0" : "2026-10-21T09:00:00Z"
+        }
+      }
+    },
+    {
+      "activeTime" : 0,
+      "createdAt" : "2026-10-20T17:00:01Z",
+      "followUp" : "once",
+      "id" : "11111111-0000-0000-0000-000000000009",
+      "lastTouchedAt" : "2026-10-20T17:00:01Z",
+      "status" : "open",
+      "title" : "When back tonight",
+      "trigger" : {
+        "nextActive" : {
+          "end" : "2026-10-21T05:00:00Z",
+          "start" : "2026-10-21T01:00:00Z"
+        }
+      }
+    },
+    {
+      "activeTime" : 0,
+      "createdAt" : "2026-10-20T17:00:02Z",
+      "followUp" : "none",
+      "id" : "11111111-0000-0000-0000-00000000000A",
+      "lastTouchedAt" : "2026-10-20T17:30:00Z",
+      "status" : "later",
+      "title" : "Someday"
+    },
+    {
+      "activeTime" : 0,
+      "createdAt" : "2026-10-20T17:00:03Z",
+      "followUp" : "once",
+      "id" : "11111111-0000-0000-0000-00000000000B",
+      "lastTouchedAt" : "2026-10-20T17:00:03Z",
+      "status" : "open",
+      "title" : "After the others",
+      "trigger" : {
+        "afterDone" : {
+          "_0" : [
+            "11111111-0000-0000-0000-000000000002"
+          ]
+        }
+      }
+    },
+    {
+      "activeTime" : 0,
+      "completedAt" : "2026-10-20T17:10:00Z",
+      "createdAt" : "2026-10-20T17:00:04Z",
+      "followUp" : "untilDone",
+      "id" : "11111111-0000-0000-0000-00000000000C",
+      "lastTouchedAt" : "2026-10-20T17:10:00Z",
+      "status" : "dropped",
+      "title" : "Dropped"
+    },
+    {
+      "activeTime" : 0,
+      "createdAt" : "2026-10-20T17:00:05Z",
+      "deadline" : "2026-10-23T23:59:00Z",
+      "followUp" : "once",
+      "id" : "11111111-0000-0000-0000-00000000000D",
+      "lastTouchedAt" : "2026-10-20T17:00:05Z",
+      "status" : "open",
+      "title" : "Deadline, no time"
+    }
+  ],
+  "firedNudges" : [
+    "checkIn:11111111-0000-0000-0000-000000000001",
+    "overdue:11111111-0000-0000-0000-000000000001"
+  ],
+  "session" : {
+    "endsAt" : "2026-10-20T20:00:00Z",
+    "id" : "AAAAAAAA-0000-0000-0000-000000000001",
+    "startedAt" : "2026-10-20T18:00:00Z",
+    "taskIDs" : [
+      "11111111-0000-0000-0000-000000000001",
+      "11111111-0000-0000-0000-000000000004",
+      "11111111-0000-0000-0000-000000000002",
+      "11111111-0000-0000-0000-000000000003"
+    ]
+  }
+}

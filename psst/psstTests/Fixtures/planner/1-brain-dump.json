@@ -1,0 +1,86 @@
+{
+  "operations": [
+    {
+      "op": "add",
+      "ref": "new-1",
+      "title": "Start COMP 215 HW5",
+      "details": null,
+      "steps": [
+        "Clone the repository",
+        "Save the assignment description in one place",
+        "Watch the intro video",
+        "Read through the assignment description"
+      ],
+      "placement": "session",
+      "when": null,
+      "estimate_minutes": 15,
+      "deadline": null,
+      "follow_up": null,
+      "focus": null,
+      "clear": []
+    },
+    {
+      "op": "add",
+      "ref": "new-2",
+      "title": "Consolidate UI/UX inspiration",
+      "details": null,
+      "steps": [
+        "Go through the saved UI/UX and website inspiration",
+        "Plan how to apply it to my personal website"
+      ],
+      "placement": "session",
+      "when": null,
+      "estimate_minutes": null,
+      "deadline": null,
+      "follow_up": null,
+      "focus": null,
+      "clear": []
+    },
+    {
+      "op": "add",
+      "ref": "new-3",
+      "title": "Do Duolingo",
+      "details": null,
+      "steps": null,
+      "placement": "session",
+      "when": null,
+      "estimate_minutes": null,
+      "deadline": null,
+      "follow_up": null,
+      "focus": null,
+      "clear": []
+    },
+    {
+      "op": "add",
+      "ref": "new-4",
+      "title": "Plan new startup product",
+      "details": null,
+      "steps": null,
+      "placement": "session",
+      "when": null,
+      "estimate_minutes": null,
+      "deadline": null,
+      "follow_up": null,
+      "focus": null,
+      "clear": []
+    },
+    {
+      "op": "add",
+      "ref": "new-5",
+      "title": "Get started on the accountability bot",
+      "details": null,
+      "steps": null,
+      "placement": "session",
+      "when": null,
+      "estimate_minutes": null,
+      "deadline": null,
+      "follow_up": null,
+      "focus": null,
+      "clear": []
+    }
+  ],
+  "session_order": null,
+  "session_end": {"kind": "relative", "minutes": 60, "date": null, "time": null, "timezone": null},
+  "settings": [],
+  "note": "That's 15 minutes for COMP 215 plus four open-ended tasks, which is likely more than the hour before you sleep."
+}
