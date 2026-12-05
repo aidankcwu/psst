@@ -16,10 +16,12 @@ protocol ActivityReading: AnyObject {
     func read() -> ActivitySnapshot?
 }
 
-// Reads the front app, its window title (Accessibility) and, in Arc and Chrome, the tab's title and
-// address (Apple Events). Judging what it reads is FocusEvaluator's job.
+// Reads the front app, its window title (Accessibility) and, in a browser, the page's address: by
+// Apple Events in the Chromium browsers that take them (Arc, Chrome, Brave, Edge, Vivaldi), and by
+// Accessibility in the rest (Zen, Firefox, Safari, …). Judging what it reads is FocusEvaluator's job.
 final class ActivityReader: ActivityReading {
     private var observer: NSObjectProtocol?
+    private var addressBars: [pid_t: (window: AXUIElement, field: AXUIElement)] = [:]   // found once per window
     private var permissions: [Browser: AutomationPermission] = [:]   // what each browser last said
     private var asking: Set<Browser> = []
     private var restingUntil: [Browser: Date] = [:]   // a browser that timed out isn't asked for a while
@@ -53,8 +55,83 @@ final class ActivityReader: ActivityReading {
            let tab = activeTab(in: browser) {
             snapshot.url = tab.url
             snapshot.title = tab.title ?? snapshot.title
+        } else if BrowserApps.isBrowser(app.bundleIdentifier) {
+            snapshot.url = pageAddress(of: app.processIdentifier)
         }
         return snapshot
+    }
+
+    // MARK: - Page addresses (Accessibility)
+
+    // Browsers without Apple Events (Zen, Firefox, Safari): the page's own address when it reports
+    // one, otherwise the address bar's, unless you're typing in it. Finding them walks the window's
+    // controls (about 90 ms), so the address bar is remembered per window and read directly after that.
+    private func pageAddress(of pid: pid_t) -> String? {
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 0.25)
+        guard let window = Self.element(app, kAXFocusedWindowAttribute) else { return nil }
+        if let known = addressBars[pid], CFEqual(known.window, window), Self.exists(known.field) {
+            return Self.address(in: known.field)
+        }
+        var queue: [(AXUIElement, Int)] = [(window, 0)]
+        var index = 0
+        var bar: AXUIElement?
+        var pageURL: String?
+        while index < queue.count, index < 2000 {
+            let (element, depth) = queue[index]
+            index += 1
+            let role = Self.string(element, kAXRoleAttribute)
+            if role == "AXWebArea" {   // the page itself: its address if it says, and nothing inside it is chrome
+                if pageURL == nil, let url = Self.url(element) { pageURL = url }
+                continue
+            }
+            if bar == nil, role == "AXComboBox" || role == "AXTextField", Self.address(in: element) != nil {
+                bar = element
+            }
+            if depth < 12, let children = Self.elements(element, kAXChildrenAttribute) {
+                queue += children.map { ($0, depth + 1) }
+            }
+        }
+        if let bar { addressBars[pid] = (window, bar) }
+        return pageURL ?? bar.flatMap { Self.address(in: $0) }
+    }
+
+    // What an address bar shows, as an address: nil while you're typing in it, or when it isn't one.
+    private static func address(in field: AXUIElement) -> String? {
+        if (Self.attribute(field, kAXFocusedAttribute) as? Bool) == true { return nil }
+        guard let value = string(field, kAXValueAttribute)?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !value.isEmpty, !value.contains(" "), value.contains(".") else { return nil }
+        return value.contains("://") ? value : "https://" + value
+    }
+
+    private static func url(_ element: AXUIElement) -> String? {
+        switch attribute(element, "AXURL") {
+        case let url as URL: url.absoluteString
+        case let text as String: text
+        default: nil
+        }
+    }
+
+    private static func exists(_ element: AXUIElement) -> Bool {
+        attribute(element, kAXRoleAttribute) != nil
+    }
+
+    private static func attribute(_ element: AXUIElement, _ name: String) -> AnyObject? {
+        var value: AnyObject?
+        return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value : nil
+    }
+
+    private static func string(_ element: AXUIElement, _ name: String) -> String? {
+        attribute(element, name) as? String
+    }
+
+    private static func element(_ element: AXUIElement, _ name: String) -> AXUIElement? {
+        guard let value = attribute(element, name), CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
+        return (value as! AXUIElement)
+    }
+
+    private static func elements(_ element: AXUIElement, _ name: String) -> [AXUIElement]? {
+        attribute(element, name) as? [AXUIElement]
     }
 
     // MARK: - Accessibility (window titles)
@@ -125,15 +202,22 @@ final class ActivityReader: ActivityReading {
     }
 }
 
-// The browsers psst can ask for the current tab.
+// The browsers psst can ask for the current tab by Apple Events: the Chromium ones that take
+// Chrome's script. Every other browser is read by Accessibility (BrowserApps).
 nonisolated enum Browser: String, CaseIterable, Sendable {
     case arc = "company.thebrowser.Browser"
     case chrome = "com.google.Chrome"
+    case brave = "com.brave.Browser"
+    case edge = "com.microsoft.edgemac"
+    case vivaldi = "com.vivaldi.Vivaldi"
 
     var name: String {
         switch self {
         case .arc: "Arc"
         case .chrome: "Google Chrome"
+        case .brave: "Brave Browser"
+        case .edge: "Microsoft Edge"
+        case .vivaldi: "Vivaldi"
         }
     }
 

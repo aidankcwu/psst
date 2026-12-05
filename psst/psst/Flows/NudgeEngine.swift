@@ -71,7 +71,9 @@ final class NudgeEngine {
 
         if nudge.kind.usesPanel {
             panelNudge = nudge
-            let prompt = NudgeRules.prompt(for: nudge, in: store.state, distraction: focus.distraction)
+            // "It's for this task" and "Block … for tasks like this" need a site to name.
+            let site = focus.distractingScreen?.siteEntry != nil ? focus.distraction : nil
+            let prompt = NudgeRules.prompt(for: nudge, in: store.state, distraction: site)
             panel.show(nudge, prompt: prompt) { [weak self] choice in self?.respond(choice, to: nudge.subjectID) }
         } else {
             notifier.post(nudge)

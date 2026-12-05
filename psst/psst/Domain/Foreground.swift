@@ -25,13 +25,16 @@ nonisolated struct Foreground: Hashable, Sendable {
     var host: String?        // "youtube.com": http(s) pages only, lowercased, without "www."
     var isShortVideo = false // YouTube Shorts: never part of what YouTube was opened for. Only this
                              // flag is kept from the address's path; it never leaves the Mac.
+    var isBrowser = false    // a web browser: what matters is the site, never the app
 
-    init(app: String, bundleID: String? = nil, title: String? = nil, host: String? = nil, isShortVideo: Bool = false) {
+    init(app: String, bundleID: String? = nil, title: String? = nil, host: String? = nil, isShortVideo: Bool = false,
+         isBrowser: Bool = false) {
         self.app = app
         self.bundleID = bundleID
         self.title = title
         self.host = host
         self.isShortVideo = isShortVideo
+        self.isBrowser = isBrowser || BrowserApps.isBrowser(bundleID)
     }
 
     init(_ snapshot: ActivitySnapshot) {
@@ -49,11 +52,32 @@ nonisolated struct Foreground: Hashable, Sendable {
         return path.lowercased().hasPrefix("/shorts")
     }
 
-    // What you're on, for a nudge: "youtube.com", or the app ("Instagram").
-    var label: String { host ?? app }
+    // What you're on, for a nudge: "youtube.com", or the app ("Instagram"). In a browser whose address
+    // couldn't be read, the page's title, never the browser.
+    var label: String { host ?? (isBrowser ? title ?? app : app) }
 
-    // What "It's for this task" allows for the task: the site, or the app.
-    var allowEntry: String { host ?? app.lowercased() }
+    // What "It's for this task" or a block names: the site, or the app. Nothing for a browser whose
+    // address couldn't be read: allowing or blocking the whole browser is never what you meant.
+    var siteEntry: String? { host ?? (isBrowser ? nil : app.lowercased()) }
+
+    var allowEntry: String { siteEntry ?? app.lowercased() }
+}
+
+// The web browsers psst knows (DESIGN §7.1). In one of these the site is what's judged, allowed or
+// blocked, and a blocked page's tab is closed rather than the app hidden.
+nonisolated enum BrowserApps {
+    static let bundleIDs: Set<String> = [
+        "company.thebrowser.Browser", "company.thebrowser.dia",           // Arc, Dia
+        "com.google.Chrome", "com.google.Chrome.canary", "org.chromium.Chromium",
+        "com.brave.Browser", "com.microsoft.edgemac", "com.vivaldi.Vivaldi", "com.operasoftware.Opera",
+        "com.apple.Safari", "com.apple.SafariTechnologyPreview", "com.kagi.kagimacOS",   // Orion
+        "org.mozilla.firefox", "org.mozilla.firefoxdeveloperedition", "org.mozilla.nightly",
+        "app.zen-browser.zen", "io.gitlab.librewolf-community", "org.torproject.torbrowser",
+    ]
+
+    static func isBrowser(_ bundleID: String?) -> Bool {
+        bundleID.map(bundleIDs.contains) ?? false
+    }
 }
 
 // MARK: - Normalizing

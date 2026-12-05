@@ -354,3 +354,53 @@ struct SimilarTaskBlockMonitorTests {
         #expect(await similarity.asked == 1)
     }
 }
+
+// In a browser, the site is what counts, never the app (DESIGN §7.1, §7.6).
+struct BrowserScreenTests {
+    let homework = makeTask("COMP 215 HW5", status: .active)
+
+    @Test func everyCommonBrowserIsKnown() {
+        for id in ["app.zen-browser.zen", "org.mozilla.firefox", "com.apple.Safari", "company.thebrowser.Browser",
+                   "com.google.Chrome", "com.brave.Browser", "com.microsoft.edgemac"] {
+            #expect(BrowserApps.isBrowser(id), "\(id)")
+        }
+        #expect(!BrowserApps.isBrowser("com.apple.dt.Xcode"))
+        #expect(!BrowserApps.isBrowser(nil))
+    }
+
+    @Test func zenWithAnAddressIsTheSite() {
+        let zen = Foreground(ActivitySnapshot(appName: "Zen", bundleID: "app.zen-browser.zen", title: "Instagram",
+                                              url: "https://www.instagram.com/"))
+        #expect(zen.isBrowser)
+        #expect(zen.siteEntry == "instagram.com")
+        let content = BlockContent(task: homework, screen: zen, reason: .listed("instagram"))
+        #expect(content.site == "instagram.com")
+        #expect(content.isWebPage, "Close this tab, not Hide Zen")
+    }
+
+    // Address unreadable: blocked by its title, named by what matched, and never the whole browser.
+    @Test func zenWithoutAnAddressIsNeverTheApp() {
+        let zen = Foreground(ActivitySnapshot(appName: "Zen", bundleID: "app.zen-browser.zen", title: "Instagram"))
+        #expect(zen.siteEntry == nil)
+        #expect(zen.label == "Instagram")
+        let state = makeState(session: [homework])
+        #expect(BlockRules.reason(for: zen, task: homework, state: state, onBreak: false, now: now) == .listed("instagram"))
+        let content = BlockContent(task: homework, screen: zen, reason: .listed("instagram"))
+        #expect(content.site == "instagram")
+        #expect(content.isWebPage)
+
+        // Time given on "instagram" covers it, and doesn't open the rest of Zen.
+        var granted = state
+        granted.logFocus(FocusLogEntry(kind: .access, at: now, taskID: homework.id, site: "instagram", minutes: 3))
+        #expect(BlockRules.reason(for: zen, task: homework, state: granted, onBreak: false, now: now + 60) == nil)
+        let reddit = Foreground(ActivitySnapshot(appName: "Zen", bundleID: "app.zen-browser.zen", title: "r/all"))
+        #expect(granted.liveAccess(on: reddit, for: homework.id, now: now + 60) == nil)
+    }
+
+    @Test func anAppThatIsntABrowserIsStillTheApp() {
+        let discord = Foreground(ActivitySnapshot(appName: "Discord", bundleID: "com.hnc.Discord", title: "general"))
+        #expect(!discord.isBrowser)
+        #expect(discord.siteEntry == "discord")
+        #expect(!BlockContent(task: homework, screen: discord, reason: .listed("discord")).isWebPage)
+    }
+}

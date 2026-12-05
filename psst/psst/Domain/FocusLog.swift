@@ -40,10 +40,14 @@ nonisolated struct FocusLogEntry: Codable, Equatable, Sendable {
 nonisolated extension AppState {
     static let focusLogDays = 7
 
-    // Time on `site` for this task that hasn't run out: the latest grant, if it's still going.
-    func liveAccess(to site: String, for taskID: UUID, now: Date) -> FocusLogEntry? {
-        focusLog.last { $0.kind == .access && $0.site == site && $0.taskID == taskID }
-            .flatMap { entry in entry.ends.map { now < $0 } == true ? entry : nil }
+    // Time on what's on screen for this task that hasn't run out: the latest grant for its site, if
+    // it's still going. Matched the way the lists match, so a grant made from a page's title in a
+    // browser psst couldn't read ("instagram") still covers it.
+    func liveAccess(on screen: Foreground, for taskID: UUID, now: Date) -> FocusLogEntry? {
+        focusLog.last { entry in
+            entry.kind == .access && entry.taskID == taskID && entry.site.map { FocusEvaluator.matches($0, screen) } == true
+        }
+        .flatMap { entry in entry.ends.map { now < $0 } == true ? entry : nil }
     }
 
     // Any live grant for this task: what the floating button counts down.

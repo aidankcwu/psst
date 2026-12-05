@@ -27,7 +27,7 @@ nonisolated enum BlockRules {
         guard !onBreak else { return nil }
         let policy = FocusPolicy.effective(for: task, settings: state.settings)
         if policy.allow.contains(where: { FocusEvaluator.matches($0, screen) }) { return nil }
-        if let access = state.liveAccess(to: screen.allowEntry, for: task.id, now: now) {
+        if let access = state.liveAccess(on: screen, for: task.id, now: now) {
             if screen.isShortVideo { return .shorts }
             if let purpose = access.purpose, purposeVerdict == .off, !isGenericPage(screen) { return .offPurpose(purpose) }
             return nil

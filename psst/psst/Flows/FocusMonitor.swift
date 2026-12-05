@@ -172,7 +172,7 @@ final class FocusMonitor {
 
         // Time given on this site: it's part of the task while it lasts. A page that isn't what it was
         // given for is the block's to catch (BlockRules), not the streak's.
-        if store.state.liveAccess(to: foreground.allowEntry, for: task.id, now: now) != nil {
+        if store.state.liveAccess(on: foreground, for: task.id, now: now) != nil {
             judged = nil   // looked at again next time, in case the time ran out
             return set(.on, now: now)
         }
@@ -288,13 +288,13 @@ final class FocusMonitor {
     // "It's for this task": the screen you're off task on is part of the task from now on. It joins
     // the task's allow list, and is remembered as on task under the task's new policy.
     private func markRelated(now: Date) {
-        guard let screen = distractingScreen, let taskID else { return }
-        store.allowForFocus(taskID, screen.allowEntry, now: now)
+        guard let screen = distractingScreen, let entry = screen.siteEntry, let taskID else { return }
+        store.allowForFocus(taskID, entry, now: now)
         guard let task = store.state.commitments[taskID] else { return }
         let question = FocusQuestion(task: FocusTask(task), policy: .effective(for: task, settings: store.state.settings),
                                      foreground: screen)
         cache.insert(.on, for: FocusCacheKey(question))
-        Log.focus.info("Allowed \(screen.allowEntry, privacy: .private) for the current task")
+        Log.focus.info("Allowed \(entry, privacy: .private) for the current task")
         if candidate == screen {
             judged = nil   // judged again at the next look, by the allow list now
             set(.on, now: now)
@@ -323,7 +323,7 @@ final class FocusMonitor {
                                 grace: state.settings.strictGrace, now: now) else { return nil }
         let others = state.sessionTasks.filter { $0.id != task.id && !$0.isFinished }.prefix(NudgeRow.maxTasks)
         return ShieldContent(taskTitle: task.title, scope: policy.scope, distraction: distraction,
-                             allowEntry: distractingScreen?.allowEntry,
+                             allowEntry: distractingScreen?.siteEntry,
                              otherTasks: others.map { NudgeAnswer(choice: .switchTo($0.id), label: $0.title) })
     }
 
@@ -351,9 +351,10 @@ final class FocusMonitor {
 
     // "Block this site for tasks like this": blocked now, and during tasks like this one.
     private func blockForSimilarTasks(now: Date) {
-        guard let screen = distractingScreen ?? candidate, let task = store.state.currentTask, task.id == taskID else { return }
-        store.blockForSimilarTasks(screen.allowEntry, during: task, now: now)
-        Log.focus.info("Blocked \(screen.allowEntry, privacy: .private) for tasks like this one")
+        guard let screen = distractingScreen ?? candidate, let site = screen.siteEntry,
+              let task = store.state.currentTask, task.id == taskID else { return }
+        store.blockForSimilarTasks(site, during: task, now: now)
+        Log.focus.info("Blocked \(site, privacy: .private) for tasks like this one")
         if let candidate { updateBlock(on: candidate, task: task, now: now) }
     }
 
@@ -380,7 +381,7 @@ final class FocusMonitor {
         }
         var purposeVerdict: FocusVerdict?
         if !onBreak, !screen.isShortVideo, !BlockRules.isGenericPage(screen),
-           let purpose = state.liveAccess(to: screen.allowEntry, for: task.id, now: now)?.purpose {
+           let purpose = state.liveAccess(on: screen, for: task.id, now: now)?.purpose {
             purposeVerdict = verdict(for: BlockRules.purposeQuestion(for: screen, task: task, purpose: purpose))
         }
         let reason = BlockRules.reason(for: screen, task: task, state: state, onBreak: onBreak, now: now,
@@ -459,17 +460,24 @@ struct BlockContent: Equatable {
     var app: String
     var bundleID: String?
     var pageTitle: String?
-    var isWebPage: Bool         // a tab, which can be closed; otherwise the app, which can be hidden
+    var isWebPage: Bool         // in a browser: its tab is closed; otherwise the app is hidden
     var reason: BlockReason
 
     init(task: Commitment, screen: Foreground, reason: BlockReason) {
         taskID = task.id
         taskTitle = task.title
-        site = screen.allowEntry
+        // The site; in a browser whose address couldn't be read, what matched ("instagram"), never the browser.
+        site = screen.siteEntry ?? {
+            switch reason {
+            case .listed(let entry), .similar(let entry): entry
+            case .shorts: "youtube.com"
+            case .offPurpose: screen.title ?? screen.app.lowercased()
+            }
+        }()
         app = screen.app
         bundleID = screen.bundleID
         pageTitle = screen.title
-        isWebPage = screen.host != nil
+        isWebPage = screen.isBrowser || screen.host != nil
         self.reason = reason
     }
 }
