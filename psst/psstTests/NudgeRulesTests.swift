@@ -96,20 +96,35 @@ struct NudgeRulesTests {
 
     // MARK: - The session
 
-    @Test func budgetWhenThePlanRunsPastTheSessionEnd() {
+    @Test func budgetWhenWaitingTasksWontFitBeforeTheSessionEnd() {
         let active = makeTask("Essay", status: .active, estimate: minutes(30))
-        let unknown = makeTask("No estimate")   // counts as zero: the plan runs over by at least this much
+        let unknown = makeTask("No estimate")   // counts as zero, so it's past the end only if the essay is
         let tight = makeState(session: [active, unknown], endsAt: now + minutes(20))
         let budget = due(tight).first { $0.kind == .budget }
         #expect(budget?.subjectID == tight.session?.id)
-        #expect(budget?.fact?.hasPrefix("Your plan runs 10 min past ") == true)
-        #expect(budget?.question == "Drop or move something?")
+        #expect(budget?.fact == "No estimate won't fit before \(NudgeRules.time(now + minutes(20)))")
+        #expect(budget?.question == "Drop it or move it?")
+
+        // Only the tasks that spill are counted: Reading fits, the two after it don't.
+        let reading = makeTask("Reading", estimate: minutes(10))
+        let several = makeState(session: [active, reading, makeTask("Notes", estimate: minutes(10)),
+                                          makeTask("Email", estimate: minutes(5))], endsAt: now + minutes(45))
+        let many = due(several).first { $0.kind == .budget }
+        #expect(many?.fact == "2 tasks won't fit before \(NudgeRules.time(now + minutes(45)))")
+        #expect(many?.question == "Drop or move some?")
 
         let roomy = makeState(session: [active, unknown], endsAt: now + minutes(40))
         #expect(!kinds(roomy).contains(.budget))
 
         let ended = makeState(session: [active], endsAt: now - minutes(1))
         #expect(!kinds(ended).contains(.budget))
+    }
+
+    // A lone task running past the end has nothing to drop: that's overdue's to say.
+    @Test func noBudgetForALoneTaskRunningPastTheEnd() {
+        let studying = makeTask("Study cache", status: .active, estimate: minutes(90), activeTime: minutes(84))
+        let state = makeState(session: [studying], endsAt: now + minutes(1))
+        #expect(!kinds(state).contains(.budget))
     }
 
     @Test func noBudgetWithoutACurrentTask() {
@@ -189,7 +204,7 @@ struct NudgeRulesTests {
 
     @Test func moreTimeRearmsTheTasksNudges() {
         let over = makeTask("Essay", status: .active, estimate: minutes(30), activeTime: minutes(40))
-        var state = makeState(session: [over], endsAt: now + minutes(5))
+        var state = makeState(session: [over, makeTask("Reading", estimate: minutes(20))], endsAt: now + minutes(5))
         state.recordFired(Nudge(kind: .overdue, subjectID: over.id, question: ""), now: now)
         state.firedNudges.insert(Nudge.id(.budget, state.session!.id))
 

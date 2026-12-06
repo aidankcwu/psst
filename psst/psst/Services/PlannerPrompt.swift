@@ -65,7 +65,8 @@ nonisolated extension PlannerPrompt {
     When they name a boundary for this block of work ("right before I sleep, which is in about an \
     hour", "I have a call at 4:30"), set `session_end`, in the form closest to their words: "in the \
     next hour" is relative 60, "before 4:30" is local 16:30. psst uses it to warn them when the plan \
-    doesn't fit, so only set it when they actually gave one.
+    doesn't fit, so only set it when they actually gave one. How long a task takes ("study for 90 \
+    minutes") is its estimate, never a `session_end`.
 
     ## Where a task goes
 

@@ -46,13 +46,15 @@ nonisolated enum NudgeRules {
             }
         }
 
+        // The tasks waiting after this one that won't fit before the session's end. The current task
+        // running long on its own is overdue's to say: with nothing waiting, there's nothing to drop.
         if !onBreak, let session = state.session, let end = session.endsAt, end > now, state.currentTask != nil {
-            // Unknown estimates count as zero: the plan runs over by *at least* this much.
-            let overBy = state.timeline(now: now).earliestEnd.timeIntervalSince(end)
-            if overBy >= 60 {
-                due.append(Nudge(kind: .budget, subjectID: session.id,
-                                 fact: "Your plan runs \(minutes(overBy)) min past \(time(end))",
-                                 question: "Drop or move something?"))
+            let wontFit = state.tasksPast(end, now: now)
+            if !wontFit.isEmpty {
+                let fact = wontFit.count == 1 ? "\(wontFit[0].title) won't fit before \(time(end))"
+                                              : "\(wontFit.count) tasks won't fit before \(time(end))"
+                due.append(Nudge(kind: .budget, subjectID: session.id, fact: fact,
+                                 question: wontFit.count == 1 ? "Drop it or move it?" : "Drop or move some?"))
             }
         }
 

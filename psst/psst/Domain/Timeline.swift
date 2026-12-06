@@ -42,3 +42,18 @@ nonisolated extension AppState {
         return timeline
     }
 }
+
+nonisolated extension AppState {
+    // The tasks after the current one that finish past `end` (by at least a minute) even at their
+    // soonest, unknown estimates counting as zero. Plan order: the last ones are the ones that spill.
+    func tasksPast(_ end: Date, now: Date) -> [Commitment] {
+        var finish = now
+        if let current = currentTask, let estimate = current.estimate {
+            finish = max(now, now.addingTimeInterval(estimate - current.activeTime))
+        }
+        return upNext.filter { task in
+            finish = finish.addingTimeInterval(task.estimate ?? 0)
+            return finish.timeIntervalSince(end) >= 60
+        }
+    }
+}
